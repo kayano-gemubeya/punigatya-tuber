@@ -195,4 +195,70 @@ $("rnl").onclick=()=>{RSKIP=true;nameBox()};$("rnc").onclick=()=>{nameBox(true);
 async function boot(){try{if(!REAL){const r=await fetch("channels.json",{cache:"no-cache"});if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.some(x=>x&&x.name&&+x.subs>=100)){CH=j.filter(x=>x&&x.name&&+x.subs>=100).map(x=>({name:String(x.name),subs:+x.subs,url:x.url||"",icon:x.icon||"",x:x.x||""}));prep();window._zk=""}}}}catch(e){}
 try{const r=await fetch("events.json",{cache:"no-cache"});if(r.ok){const j=await r.json(),n=Date.now();EV=(j.events||[]).filter(e=>e&&e.enabled!==false&&Date.parse(e.start)<=n&&n<=Date.parse(e.end));EV.forEach(e=>{if(e.bonusCost&&e.id&&!S.ev.includes(e.id)){S.ev.push(e.id);S.cost+=+e.bonusCost;toast("イベントボーナス +"+e.bonusCost+" コスト")}});save()}}catch(e){}draw()}
 $("un").value=S.name||"";draw();setInterval(draw,1000);boot();acs();fbInit();
-</script></body></html>
+</script>
+<script>
+/* addon.js : ダイヤ / ログインボーナス / スタミナ交換 / コード入力 / キャラ別X共有
+   index.html の末尾(最後のscriptタグの直後)に addon.js を読み込む1行を足すだけで動きます。
+   保存データ(S)に dia / lb / cd / adm を足すだけで、既存のデータは変えません。 */
+(()=>{
+const SITE="https://kayano-gemubeya.github.io/punigatya-tuber/",ADM={s:"liCpNJSl+38L5tSBND7/yQ==",h:"/I8yXA2VPCfh+2Ze0St8SxhlFaZU3sipVpPdYkSRQpE=",it:150000};
+let CODES=[],badN=0,busy=false;
+const J=()=>Math.floor((Date.now()+32400000)/86400000);
+const tw=t=>window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(t)+"&url="+encodeURIComponent(SITE),"_blank","noopener");
+function sh1(c,fresh){const n=S.own[c.id]||1;tw("ぷにぷに実況者ガチャ\n["+RN[c.r]+"] "+c.name+(fresh?" が出た!":" をゲット!")+(n>1?"(+"+(n-1)+")":"")+"\n戦力 "+cpw(c,n).toLocaleString()+"\n#ぷにぷに実況者ガチャ")}
+/* ダイヤ表示 */
+const g=document.querySelector(".top .gem"),w=document.createElement("div");w.style.cssText="display:flex;gap:6px";g.parentNode.insertBefore(w,g);w.appendChild(g);
+const dp=document.createElement("div");dp.className="gem";dp.innerHTML='<span style="color:#3fa7ff">◆</span><span id="dia">0</span>';w.appendChild(dp);
+/* ログインボーナス & スタミナ交換 */
+const bx=document.createElement("div");bx.className="box";
+bx.innerHTML='<h3>ログインボーナス</h3><p id="lbt" style="margin:0 0 12px;font-size:12px;color:var(--mut);line-height:1.6"></p><h3>スタミナ交換</h3><p style="margin:0 0 8px;font-size:12px;color:var(--mut)">ダイヤ1個でスタミナ(コスト)20に交換できます。上限を超えて回復できます。</p><div class="row"><button class="b2" id="ex1">◆1 → +20</button><button class="b2" id="ex5">◆5 → +100</button></div>';
+$("p0").appendChild(bx);
+function lb(){if(S.lb!==J()){S.dia=(S.dia||0)+10;S.lb=J();save();toast("ログインボーナス ◆+10")}}
+function ui(){const m=Math.ceil((86400000-((Date.now()+32400000)%86400000))/60000);
+$("dia").textContent=S.adm?"∞":(S.dia||0);
+$("lbt").textContent=(S.lb===J()?"今日の分は受け取り済みです(◆+10)。":"")+"毎日0時に更新され、1日1回 ◆10 がもらえます。次の更新まで あと"+Math.floor(m/60)+"時間"+(m%60)+"分";
+if(S.adm){const t="管理者モード:コストとダイヤは無限です";if($("cost").textContent!=="∞")$("cost").textContent="∞";if($("rc").textContent!==t)$("rc").textContent=t}
+$("ex1").disabled=!S.adm&&(S.dia||0)<1;$("ex5").disabled=!S.adm&&(S.dia||0)<5;
+if(S.adm&&CH.some(c=>!S.own[c.id])){CH.forEach(c=>{if(!S.own[c.id])S.own[c.id]=1});save();window._zk="";draw()}}
+function ex(n){if(!S.adm&&(S.dia||0)<n){toast("ダイヤが足りません");return}if(!S.adm)S.dia-=n;S.cost=(+S.cost||0)+20*n;save();draw();ui();toast("スタミナ +"+20*n)}
+$("ex1").onclick=()=>ex(1);$("ex5").onclick=()=>ex(5);
+/* 管理者モード: コスト∞ */
+const _pull=pull;pull=function(n){if(S.adm)S.cost=Math.max(+S.cost||0,MAX);_pull(n);if(S.adm){S.cost=MAX;save()}};
+const co=$("cost"),rc=$("rc");
+new MutationObserver(()=>{if(S.adm&&co.textContent!=="∞")co.textContent="∞"}).observe(co,{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{const t="管理者モード:コストとダイヤは無限です";if(S.adm&&rc.textContent!==t)rc.textContent=t}).observe(rc,{childList:true,characterData:true,subtree:true});
+/* キャラ別Xシェア */
+const _sc=showCard;showCard=function(c,n,bg){_sc(c,n,bg);const d=$("cmb").querySelector(".cd");if(!d)return;const b=document.createElement("button");b.className="yt xb";b.style.cssText="border:0;cursor:pointer;width:100%";b.textContent="𝕏 でこのキャラを共有";const fresh=$("ov").classList.contains("on");b.onclick=e=>{e.stopPropagation();sh1(c,fresh)};d.appendChild(b)};
+$("sh").onclick=()=>{if(last.length===1){sh1(last[0].c,true);return}const l=last.slice().sort((a,b)=>b.c.r-a.c.r).slice(0,5).map(o=>"["+RN[o.c.r]+"] "+o.c.name+(o.was?"(+"+o.was+")":"(NEW)")).join("\n");tw("ぷにぷに実況者ガチャ結果!\n"+l+"\n図鑑 "+CH.filter(c=>S.own[c.id]).length+"/"+CH.length+"\n総合戦力 "+tpw().toLocaleString()+"\n#ぷにぷに実況者ガチャ")};
+/* 引き継ぎコードにダイヤ等を追加(古いコードも読めます) */
+const oci=$("ci").onclick;
+$("cx").onclick=()=>{const c="PG2."+btoa(unescape(encodeURIComponent(JSON.stringify({o:S.own,c:S.cost,t:S.t,p:S.pity,n:S.total,m:S.mc,e:S.ev,a:S.name,d:S.dia||0,k:S.cd||[],l:S.lb||0}))));$("cd").value=c;try{navigator.clipboard.writeText(c).then(()=>toast("コードをコピーしました"),()=>toast("下の欄からコピーしてください"))}catch(e){toast("下の欄からコピーしてください")}};
+$("ci").onclick=()=>{oci();try{const v=$("cd").value.trim();if(!v.startsWith("PG2."))return;const j=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));if(!j||typeof j.o!=="object"||!("d" in j))return;S.dia=Math.max(0,+j.d||0);S.cd=Array.isArray(j.k)?j.k:[];if(j.l)S.lb=+j.l;save();draw();ui()}catch(e){}};
+/* コード入力(管理者コード・配布コード。文字列はハッシュのみ保持) */
+const rb=document.createElement("div");rb.className="box";
+rb.innerHTML='<h3>コード入力</h3><p style="margin:0 0 8px;color:var(--mut);font-size:12px">配布されたコードを入力すると、プレゼントがもらえます。</p><input id="rcd" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="コードを入力" style="width:100%;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);font:inherit"><button class="b2" id="rcb" style="width:100%;margin-top:8px">受け取る</button>';
+$("p2").appendChild(rb);
+async function dk(v,sb,it){const e=new TextEncoder(),salt=Uint8Array.from(atob(sb),c=>c.charCodeAt(0)),k=await crypto.subtle.importKey("raw",e.encode(v),"PBKDF2",false,["deriveBits"]),b=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
+async function redeem(){const v=$("rcd").value.normalize("NFKC").trim();if(!v||busy)return;if(!(window.crypto&&crypto.subtle)){toast("この環境ではコードを使えません");return}busy=true;
+try{if(badN>=3)await new Promise(r=>setTimeout(r,Math.min(badN-2,6)*1500));
+if(await dk(v,ADM.s,ADM.it)===ADM.h){badN=0;S.adm=!S.adm;if(S.adm){toast("管理者モード ON")}else{S.cost=MAX;S.t=Date.now();toast("管理者モード OFF")}save();window._zk="";$("rcd").value="";draw();ui();busy=false;return}
+S.cd=S.cd||[];for(const c of CODES){if(!c||S.cd.includes(c.id)||(c.exp&&Date.now()>Date.parse(c.exp)))continue;if(await dk(v,c.s,c.it||150000)===c.h){const r=c.reward||{};if(r.cost)S.cost+=Math.max(0,+r.cost||0);if(r.dia)S.dia=(S.dia||0)+Math.max(0,+r.dia||0);(r.cards||[]).forEach(u=>{const k=CH.find(x=>x.url===u||x.id===u);if(k)S.own[k.id]=(S.own[k.id]||0)+1});S.cd.push(c.id);badN=0;save();window._zk="";$("rcd").value="";draw();ui();toast(c.msg||"プレゼントを受け取りました!");busy=false;return}}
+badN++;toast("コードが違うか、期限切れ・受け取り済みです")}catch(e){toast("コードを確認できませんでした")}busy=false}
+$("rcb").onclick=redeem;$("rcd").onkeydown=e=>{if(e.key==="Enter")redeem()};
+fetch("codes.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.codes))CODES=j.codes}).catch(()=>{});
+/* 名簿の追加分(extra.json)を、公開中の名簿に足す */
+let EX=[{"name":"ちょむ","subs":103,"url":"https://www.youtube.com/@%E3%81%A1%E3%82%87%E3%82%801008","icon":"https://unavatar.io/youtube/UCDyWINLUa6EV4c8ZtKDfvuA?fallback=false","x":""}];
+fetch("extra.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j))EX=EX.concat(j.filter(x=>x&&x.name&&+x.subs>=100))}).catch(()=>{});
+const nk=u=>{try{return decodeURIComponent(String(u||"")).toLowerCase()}catch(e){return String(u||"").toLowerCase()}};
+function mergeEx(){if(!EX.length||typeof prep!=="function")return;const have=new Set(CH.map(c=>nk(c.url)));const add=EX.filter(x=>!have.has(nk(x.url))&&!CH.some(c=>c.name===x.name));if(!add.length)return;add.forEach(x=>CH.push({name:String(x.name),subs:+x.subs,url:x.url||"",icon:x.icon||"",x:x.x||""}));prep();window._zk="";draw()}
+/* アイコンがない実況者には、YouTubeのURLからUnavatarでアイコンを探す */
+const uv=u=>{const m=String(u||"").match(/youtube\.com\/(?:@([^/?#]+)|channel\/(UC[\w-]{22})|user\/([^/?#]+))/);if(!m)return"";try{return"https://unavatar.io/youtube/"+(m[2]||"@"+encodeURIComponent(decodeURIComponent(m[1]||m[3])))+"?fallback=false"}catch(e){return""}};
+let attr=false;
+function fillIcons(){let ch=false;CH.forEach(c=>{if(!c.icon){const u=uv(c.url);if(u){c.icon=u;ch=true}}});if(ch){window._zk="";draw()}
+if(!attr&&CH.some(c=>String(c.icon).includes("unavatar.io"))){attr=true;const d=document.createElement("div");d.style.cssText="text-align:center;font-size:10px;color:var(--mut);margin:20px 0 0;line-height:1.7";d.innerHTML='アイコンの一部: <a href="https://unavatar.io" target="_blank" rel="noopener" style="color:var(--mut)">Avatars provided by Unavatar</a>';const t=document.querySelector(".tabs");t?document.body.insertBefore(d,t):document.body.appendChild(d)}}
+lb();ui();setInterval(()=>{lb();ui();mergeEx();fillIcons()},1000);
+setInterval(()=>{if(S.adm){const t="管理者モード:コストとダイヤは無限です";if($("cost").textContent!=="∞")$("cost").textContent="∞";if($("rc").textContent!==t)$("rc").textContent=t}},200);
+})();
+
+</script>
+</body></html>
