@@ -105,7 +105,7 @@ let CH=[{"name":"とーまゲーム","subs":572000,"url":"https://www.youtube.co
 let REAL=false;
 try{const j=JSON.parse(localStorage.getItem("punigacha_roster"));if(Array.isArray(j)&&j.length>0){CH=j.filter(x=>x&&x.name&&+x.subs>=100).map(x=>({name:String(x.name),subs:+x.subs,url:x.url||"",icon:x.icon||"",x:x.x||""}));REAL=CH.length>0}}catch(e){}
 const OID={"https://www.youtube.com/channel/UCbBTdVltXwO0RNXspL-izQg":"https://www.youtube.com/channel/UC_7P3NJwZQU_Omoav8w2aLg","https://www.youtube.com/channel/UCA5LlWizSMhHUvgotNjP-Ig":"https://www.youtube.com/@%E3%81%82%E3%81%A3%E3%81%8F%E3%82%93%E3%82%B2%E3%83%BC%E3%83%A0"};
-function prep(){CH.forEach(c=>{c.id=OID[c.url]||c.url||c.name;c.w=Math.pow(c.subs,-0.3);c.r=c.subs<5000?1:c.subs<30000?2:c.subs<150000?3:4;let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))%360;c.h=h});const sm=[0,0,0,0,0];CH.forEach(c=>sm[c.r]+=c.w);CH.forEach(c=>c.w=RR[c.r]*c.w/sm[c.r])}prep();
+function prep(){CH.forEach(c=>{c.id=OID[c.url]||c.url||c.name;c.w=Math.pow(c.subs,-0.3);c.r=c.subs<500?1:c.subs<2500?2:c.subs<10000?3:4;let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))%360;c.h=h});const sm=[0,0,0,0,0];CH.forEach(c=>sm[c.r]+=c.w);CH.forEach(c=>c.w=RR[c.r]*c.w/sm[c.r])}prep();
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 function rnd(){const a=new Uint32Array(2);crypto.getRandomValues(a);return(a[0]*2097152+(a[1]>>>11))/9007199254740992}
 let EV=[];const aw=c=>{let m=1;EV.forEach(e=>{const u=e.rateUp;if(u&&u.names&&u.names.includes(c.name))m*=+u.mult||1});return c.w*m};
