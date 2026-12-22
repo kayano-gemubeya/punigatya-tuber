@@ -213,7 +213,7 @@ const dp=document.createElement("div");dp.className="gem";dp.innerHTML='<span st
 const bx=document.createElement("div");bx.className="box";
 bx.innerHTML='<h3>ログインボーナス</h3><p id="lbt" style="margin:0 0 12px;font-size:12px;color:var(--mut);line-height:1.6"></p><h3>スタミナ交換</h3><p style="margin:0 0 8px;font-size:12px;color:var(--mut)">ダイヤ1個でスタミナ(コスト)20に交換できます。上限を超えて回復できます。</p><div class="row"><button class="b2" id="ex1">◆1 → +20</button><button class="b2" id="ex5">◆5 → +100</button></div>';
 $("p0").appendChild(bx);
-function lb(){if(S.lb!==J()){S.dia=(S.dia||0)+10;S.lb=J();save();toast("ログインボーナス ◆+10")}}
+function lb(){if(window.__clk)window.__clk();if(window.__clockBad)return;if((S.lb||0)<J()){S.dia=(S.dia||0)+10;S.lb=J();save();toast("ログインボーナス ◆+10")}}
 function ui(){const m=Math.ceil((86400000-((Date.now()+32400000)%86400000))/60000);
 $("dia").textContent=S.adm?"∞":(S.dia||0);
 $("lbt").textContent=(S.lb===J()?"今日の分は受け取り済みです(◆+10)。":"")+"毎日0時に更新され、1日1回 ◆10 がもらえます。次の更新まで あと"+Math.floor(m/60)+"時間"+(m%60)+"分";
@@ -247,7 +247,7 @@ badN++;toast("コードが違うか、期限切れ・受け取り済みです")}
 $("rcb").onclick=redeem;$("rcd").onkeydown=e=>{if(e.key==="Enter")redeem()};
 fetch("codes.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.codes))CODES=j.codes}).catch(()=>{});
 /* 名簿の追加分(extra.json)を、公開中の名簿に足す */
-let EX=[{"name":"ちょむ","subs":103,"url":"https://www.youtube.com/@%E3%81%A1%E3%82%87%E3%82%801008","icon":"https://unavatar.io/youtube/UCDyWINLUa6EV4c8ZtKDfvuA?fallback=false","x":""}];
+let EX=[{"name": "ちょむ", "subs": 103, "url": "https://www.youtube.com/@%E3%81%A1%E3%82%87%E3%82%801008", "icon": "https://unavatar.io/youtube/UCDyWINLUa6EV4c8ZtKDfvuA?fallback=false", "x": ""}, {"name": "ゆっくりカイト", "subs": 326, "url": "https://www.youtube.com/@Yukkuri_kaito04", "icon": "", "x": ""}];
 fetch("extra.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j))EX=EX.concat(j.filter(x=>x&&x.name&&+x.subs>=100))}).catch(()=>{});
 const nk=u=>{try{return decodeURIComponent(String(u||"")).toLowerCase()}catch(e){return String(u||"").toLowerCase()}};
 function mergeEx(){if(!EX.length||typeof prep!=="function")return;const have=new Set(CH.map(c=>nk(c.url)));const add=EX.filter(x=>!have.has(nk(x.url))&&!CH.some(c=>c.name===x.name));if(!add.length)return;add.forEach(x=>CH.push({name:String(x.name),subs:+x.subs,url:x.url||"",icon:x.icon||"",x:x.x||""}));prep();window._zk="";draw()}
@@ -258,6 +258,68 @@ function fillIcons(){let ch=false;CH.forEach(c=>{if(!c.icon){const u=uv(c.url);i
 if(!attr&&CH.some(c=>String(c.icon).includes("unavatar.io"))){attr=true;const d=document.createElement("div");d.style.cssText="text-align:center;font-size:10px;color:var(--mut);margin:20px 0 0;line-height:1.7";d.innerHTML='アイコンの一部: <a href="https://unavatar.io" target="_blank" rel="noopener" style="color:var(--mut)">Avatars provided by Unavatar</a>';const t=document.querySelector(".tabs");t?document.body.insertBefore(d,t):document.body.appendChild(d)}}
 lb();ui();setInterval(()=>{lb();ui();mergeEx();fillIcons()},1000);
 setInterval(()=>{if(S.adm){const t="管理者モード:コストとダイヤは無限です";if($("cost").textContent!=="∞")$("cost").textContent="∞";if($("rc").textContent!==t)$("rc").textContent=t}},200);
+})();
+
+</script>
+<script>
+/* hardening : 不具合の修正とズル対策 (多重ガチャ / 壊れたデータ / 複数タブ / 管理者とランキング / 引き継ぎコードの引き直し / 端末時刻) */
+(()=>{
+const ni=(v,lo,hi,d)=>{const x=Math.floor(+v);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
+const arr=(a,m)=>Array.isArray(a)?a.filter(x=>typeof x==="string"||typeof x==="number").slice(0,m):[];
+const ownC=o=>{const r={};if(o&&typeof o==="object"&&!Array.isArray(o)){let n=0;for(const k of Object.keys(o)){if(n>=500||k.length>400)continue;const v=ni(o[k],1,999,0);if(v>0){r[k]=v;n++}}}return r};
+let rep=false;
+function fixS(){const b=JSON.stringify(S);
+ if(!S||typeof S!=="object"||Array.isArray(S))S={cost:MAX,t:Date.now(),own:{},pity:0,total:0,mc:[],ev:[],v:3};
+ S.own=ownC(S.own);S.cost=ni(S.cost,0,99999,MAX);S.t=ni(S.t,0,4e12,Date.now());if(S.t>Date.now()+864e5)S.t=Date.now();
+ S.dia=ni(S.dia,0,99999999,0);S.total=ni(S.total,0,1e9,0);S.pity=ni(S.pity,0,1e6,0);S.rev=ni(S.rev,0,1e12,0);
+ S.mc=arr(S.mc,50);S.ev=arr(S.ev,300);S.cd=arr(S.cd,300);S.name=typeof S.name==="string"?S.name.slice(0,12):"";
+ if(S.lb!==undefined)S.lb=ni(S.lb,0,1e7,undefined);S.adm=!!S.adm;
+ if(JSON.stringify(S)!==b)rep=true}
+fixS();if(rep){save();window._zk="";draw();toast("壊れたデータを修復しました")}
+/* 進み具合(rev)。引き継ぎコードの引き直し防止と、複数タブの同期に使う */
+const sg=()=>[S.total,S.dia,(S.cd||[]).length,Object.values(S.own||{}).reduce((a,b)=>a+(+b||0),0)].join();
+let sig=sg();
+function bump(){const g=sg();if(g!==sig){sig=g;S.rev=(S.rev||0)+1;save()}}
+function sync(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&typeof j==="object"&&((+j.total||0)>(+S.total||0)||(+j.rev||0)>(+S.rev||0))){Object.assign(S,j);fixS();sig=sg();window._zk=""}}catch(e){}}
+addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const j=JSON.parse(e.newValue);if(!j||typeof j!=="object")return;if((+j.total||0)>(+S.total||0)||(+j.rev||0)>(+S.rev||0)){Object.assign(S,j);fixS();sig=sg();window._zk="";draw()}else if((+j.total||0)<(+S.total||0)||(+j.rev||0)<(+S.rev||0)){save()}}catch(err){}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){sync();draw()}});
+/* 1) 連打・多重ガチャ防止(Enterキー連打、複数タブ) */
+let busy=false;const _pull=pull;
+pull=function(n){if(busy||$("ov").classList.contains("on"))return;busy=true;
+ const run=()=>{try{sync();_pull(n);bump()}finally{busy=false}};
+ if(navigator.locks&&navigator.locks.request)navigator.locks.request("punigacha-pull",{mode:"exclusive"},()=>{run()}).catch(()=>{busy=false});else run()};
+["b1","b10","ex1","ex5"].forEach(id=>{const b=$(id);if(b)b.addEventListener("click",e=>e.currentTarget.blur())});
+addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&$("ov").classList.contains("on")&&!(e.target.closest&&(e.target.closest("#rv")||e.target.closest("#cm")))){e.preventDefault();e.stopPropagation()}},true);
+["ex1","ex5","rcb"].forEach(id=>{const b=$(id);if(!b)return;const o=b.onclick;b.onclick=function(){sync();return o&&o.apply(this,arguments)}});
+/* 5) 管理者モード: ランキングに送らない・終了すると元のデータに戻す */
+const _cs=cloudSoon;cloudSoon=function(){if(S.adm)return;return _cs()};
+let good=null,lastAdm=!!S.adm;
+const snap=()=>{good={own:{...S.own},cost:S.cost,t:S.t,dia:S.dia,total:S.total,cd:[...S.cd],lb:S.lb,mc:[...S.mc],ev:[...S.ev]}};
+function admTick(){const a=!!S.adm;if(a!==lastAdm){lastAdm=a;
+ if(a){try{if(FBX&&CU){const{Fs,db}=FBX;Fs.deleteDoc(Fs.doc(db,"ranking",CU.uid))}}catch(e){}}
+ else if(good){Object.assign(S,good);S.own={...good.own};S.cd=[...good.cd];S.mc=[...good.mc];S.ev=[...good.ev];fixS();sig=sg();save();window._zk="";draw();toast("管理者モードを終了しました(元のデータに戻しました)")}}
+ if(!S.adm)snap()}
+snap();setInterval(()=>{admTick();bump()},300);
+/* 引き継ぎコード: 壊れたコードの拒否・古いコードの拒否(引き直し防止) */
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
+$("cx").onclick=()=>{sync();fixS();const p={v:3,o:S.own,c:S.cost,n:S.total,m:S.mc,e:S.ev,a:S.name,d:S.dia||0,k:S.cd||[],l:S.lb||0,r:S.rev||0,z:Date.now()};p.h=fnv(JSON.stringify(p));const c="PG3."+enc(p);$("cd").value=c;
+ try{navigator.clipboard.writeText(c).then(()=>toast("コードをコピーしました"),()=>toast("下の欄からコピーしてください"))}catch(e){toast("下の欄からコピーしてください")}};
+$("ci").onclick=()=>{let p;try{const v=$("cd").value.trim();
+ if(v.startsWith("PG3.")){p=dec(v.slice(4));const h=p.h;delete p.h;if(h!==fnv(JSON.stringify(p)))throw 1}else if(v.startsWith("PG2.")){p=dec(v.slice(4));p.r=0}else throw 2;
+ if(!p||typeof p!=="object"||Array.isArray(p)||!p.o||typeof p.o!=="object"||Array.isArray(p.o))throw 3}catch(e){toast("コードが正しくありません(壊れているか、途中で切れています)");return}
+ sync();if((S.rev||0)>0&&ni(p.r,0,1e12,0)<(S.rev||0)){toast("このコードは、いまのデータより古い(または使用済み)のため復元できません");return}
+ if(!confirm("このコードで復元すると、いまのデータは上書きされます。よろしいですか?"))return;
+ S.own=ownC(p.o);S.cost=ni(p.c,0,5000,0);S.t=Date.now();S.total=ni(p.n,0,1e9,0);S.mc=arr(p.m,50);S.ev=arr(p.e,300);S.name=typeof p.a==="string"?p.a.slice(0,12):S.name;
+ S.dia=ni(p.d,0,99999,0);S.cd=arr(p.k,300);const l=ni(p.l,0,1e7,undefined);if(l)S.lb=l;S.rev=Math.max(ni(p.r,0,1e12,0),S.rev||0)+1;S.adm=false;
+ fixS();sig=sg();save();window._zk="";draw();toast("引き継ぎ完了!")};
+/* 端末時刻のズル対策(自動回復・ログインボーナスを止める) */
+let bad=false;const tb={d:Date.now(),p:performance.now()};
+function flag(){if(!bad){bad=true;window.__clockBad=true;toast("端末の時刻がずれているため、自動回復とログインボーナスを止めています。時刻を自動設定にして開き直してください")}}
+try{fetch(location.href,{method:"HEAD",cache:"no-store"}).then(r=>{const d=Date.parse(r.headers.get("date")||"");if(d){tb.d=d;tb.p=performance.now();if(Math.abs(d-Date.now())>300000)flag()}}).catch(()=>{})}catch(e){}
+const chk=()=>{if(Math.abs((Date.now()-tb.d)-(performance.now()-tb.p))>300000)flag()};window.__clk=chk;setInterval(chk,1000);
+const _rec=rec;rec=function(){chk();if(bad){S.cost=Math.max(0,Math.floor(+S.cost||0));if(S.cost<MAX||!(S.t>0))S.t=Date.now();return}return _rec()};
 })();
 
 </script>
